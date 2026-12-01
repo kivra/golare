@@ -79,6 +79,9 @@ groups() ->
             extra_orders_map_keys,
             supervisor_crash,
             proc_lib_crash
+        ]},
+        {handler, [], [
+            logger_filters
         ]}
     ].
 
@@ -86,7 +89,8 @@ all() ->
     [
         basic,
         {group, scope},
-        {group, log}
+        {group, log},
+        {group, handler}
     ].
 
 basic(_Config) ->
@@ -731,6 +735,39 @@ extra_orders_map_keys(_Config) ->
     ct:pal(default, "counters: ~ts", [Extra]),
     ?assertMatch(<<"#{k1 => 1,k10 => 10,", _/binary>>, Extra),
     ok.
+
+logger_filters(_Config) ->
+    Filter = {fun logger_filters:domain/2, {stop, sub, [secret]}},
+    ok = application:set_env(golare, logger_filters, [{secret, Filter}]),
+    try
+        ok = golare_logger_h:remove(),
+        ok = golare_logger_h:add(),
+        {ok, #{filters := Filters}} = logger:get_handler_config(golare),
+        ?assertMatch([{golare, _}, {secret, Filter}], Filters),
+        ?LOG_ERROR(#{marker => dropped}, #{domain => [secret, part]}),
+        ?LOG_ERROR(#{marker => kept}, #{domain => [public]}),
+        Markers = markers(2000),
+        ?assert(lists:member(<<"kept">>, Markers)),
+        ?assertNot(lists:member(<<"dropped">>, Markers))
+    after
+        ok = application:unset_env(golare, logger_filters),
+        ok = golare_logger_h:remove(),
+        ok = golare_logger_h:add()
+    end,
+    ok.
+
+%% The `marker' of every event captured within Timeout milliseconds.
+markers(Timeout) ->
+    receive
+        {capture, _EventId, {_Header, #{<<"extra">> := Extra}}} when
+            is_map_key(<<"marker">>, Extra)
+        ->
+            [maps:get(<<"marker">>, Extra) | markers(Timeout)];
+        {capture, _EventId, _Payload} ->
+            markers(Timeout)
+    after Timeout ->
+        []
+    end.
 
 wait_for(EventId) ->
     receive

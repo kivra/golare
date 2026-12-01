@@ -3,6 +3,7 @@
 -export([dsn/0]).
 -export([environment/0]).
 -export([logger_level/0]).
+-export([logger_filters/0]).
 
 -spec dsn() -> binary().
 dsn() ->
@@ -15,6 +16,15 @@ environment() ->
 -spec logger_level() -> logger:level().
 logger_level() ->
     lookup("SENTRY_LOGGER_LEVEL", logger_level, notice).
+
+-doc """
+Filters for golare's logger handler, run after its own. A filter is a fun,
+which an environment variable cannot hold, so this is only read from the
+application environment.
+""".
+-spec logger_filters() -> [{logger:filter_id(), logger:filter()}].
+logger_filters() ->
+    application:get_env(golare, logger_filters, []).
 
 %% Internal
 
