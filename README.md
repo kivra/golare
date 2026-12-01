@@ -14,6 +14,20 @@ OTP Logger
 Golare will register itself as an OTP logger handler. The handler will re-shape the logged event to be a sentry event, and send it to the
 transport `gen_statem`.
 
+The handler takes events from `notice` up (`logger_level`, or
+`SENTRY_LOGGER_LEVEL`). Handler filters belong to one handler, so the ones on
+your default handler do not apply to golare's. Give golare its own in
+`logger_filters`, a list of `{FilterId, {Fun, Args}}`, which run after
+golare's own filter:
+
+```erlang
+{golare, [
+    {logger_filters, [
+        {sasl, {fun logger_filters:domain/2, {stop, sub, [otp, sasl]}}}
+    ]}
+]}
+```
+
 Transport states
 -----
 

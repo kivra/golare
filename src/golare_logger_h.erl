@@ -18,11 +18,12 @@ add() ->
             ok;
         {error, {not_found, _}} ->
             Level = golare_config:logger_level(),
+            Own = {fun logger_filters:domain/2, {stop, sub, [golare]}},
             Config = #{
                 config => #{},
                 level => Level,
                 filter_default => log,
-                filters => [{golare, {fun logger_filters:domain/2, {stop, sub, [golare]}}}]
+                filters => [{golare, Own} | golare_config:logger_filters()]
             },
             ok = logger:add_handler(golare, ?MODULE, Config)
     end.
