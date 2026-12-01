@@ -127,7 +127,18 @@ jobs:
           release_branches: main
 
       - name: Create a GitHub release
-        run: gh release create "${NEW_TAG}" --generate-notes --latest
+        # The pinned v6.2 always calculates a tag: default_bump defaults to
+        # patch, and its other exits call setFailed, which skips this step
+        # anyway. v7 (#26) returns without setting new_tag when the filtered
+        # commit list is empty. Warn rather than hand gh an empty tag, and
+        # rather than skip quietly: vsn comes from git tags, so a release
+        # that never happened is otherwise invisible.
+        run: |
+          if [ -z "${NEW_TAG}" ]; then
+            echo "::warning::github-tag-action calculated no tag; no release cut."
+            exit 0
+          fi
+          gh release create "${NEW_TAG}" --generate-notes --latest
         env:
           NEW_TAG: ${{ steps.tag-version.outputs.new_tag }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
